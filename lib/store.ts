@@ -3,12 +3,13 @@ import { Look, parseLooks } from "./makeup";
 const LOOKS_KEY = "glamcam-looks";
 const SELECTION_KEY = "glamcam-selection";
 
-export type Selection = { lipstick: string; blush: string; eyeshadow: string; intensity: number };
+export type Selection = {
+  lipstick: string; blush: string; eyeshadow: string; intensity: number;
+  glow: boolean; contour: boolean; liner: boolean;
+};
 export const DEFAULT_SELECTION: Selection = {
-  lipstick: "rosewood",
-  blush: "rose-flush",
-  eyeshadow: "champagne",
-  intensity: 0.85,
+  lipstick: "rosewood", blush: "rose-flush", eyeshadow: "champagne",
+  intensity: 0.8, glow: true, contour: true, liner: true,
 };
 
 export function loadLooks(): Look[] {

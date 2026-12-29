@@ -69,10 +69,10 @@ describe("landmarks", () => {
   it("centroid of lips is mouth centre", () => {
     const c = centroid(pointsFromLandmarks(lm, LIP_INNER, 400, 500, false));
     expect(c.x).toBeCloseTo(200, 0);
-    expect(c.y).toBeCloseTo(340, 0);
+    expect(c.y).toBeCloseTo(327.5, 0);
   });
   it("faceScale from cheeks", () => {
-    expect(faceScale(lm, 400)).toBeCloseTo(0.34 * 400);
+    expect(faceScale(lm, 400)).toBeCloseTo(0.31 * 400);
     expect(faceScale([], 400)).toBeCloseTo(72);
   });
 });
@@ -114,5 +114,46 @@ describe("saved looks", () => {
     expect(parseLooks(null)).toEqual([]);
     expect(parseLooks("not json")).toEqual([]);
     expect(parseLooks("{}")).toEqual([]);
+  });
+});
+
+import { coverTransform, mapLandmark, smoothLandmarks, skinAwareOpacity, luminance } from "./makeup";
+describe("cover-fit mapping", () => {
+  it("centres and crops the long axis", () => {
+    const t = coverTransform(1280, 720, 720, 900); // landscape video into portrait canvas
+    expect(t.dh).toBeCloseTo(900);
+    expect(t.dw).toBeGreaterThan(720);
+    expect(t.dx).toBeLessThan(0);
+    expect(t.dy).toBeCloseTo(0);
+  });
+  it("centre landmark maps to canvas centre, mirror flips", () => {
+    const t = coverTransform(720, 960, 720, 900);
+    const c = mapLandmark({ x: 0.5, y: 0.5 }, t, 720, false);
+    expect(c.x).toBeCloseTo(360);
+    const m = mapLandmark({ x: 0.25, y: 0.5 }, t, 720, true);
+    const u = mapLandmark({ x: 0.25, y: 0.5 }, t, 720, false);
+    expect(m.x + u.x).toBeCloseTo(720);
+  });
+  it("cropped edge landmark lands off-canvas (not squashed)", () => {
+    const t = coverTransform(1280, 720, 720, 900);
+    expect(mapLandmark({ x: 0, y: 0.5 }, t, 720, false).x).toBeLessThan(0);
+  });
+});
+describe("temporal smoothing + skin-aware opacity", () => {
+  it("EMA moves partway and converges", () => {
+    let prev = [{ x: 0, y: 0 }];
+    prev = smoothLandmarks(prev, [{ x: 1, y: 1 }], 0.5);
+    expect(prev[0].x).toBeCloseTo(0.5);
+    for (let i = 0; i < 20; i++) prev = smoothLandmarks(prev, [{ x: 1, y: 1 }], 0.5);
+    expect(prev[0].x).toBeCloseTo(1, 3);
+    expect(smoothLandmarks(null, [{ x: 0.2, y: 0.3 }])[0]).toEqual({ x: 0.2, y: 0.3 });
+  });
+  it("pale shade boosted on deep skin, deep shade softened on fair skin", () => {
+    const petal = shadeById("petal-pink")!;
+    expect(skinAwareOpacity(petal, 1, 0.25)).toBeGreaterThan(skinAwareOpacity(petal, 1, 0.85) * 0.9);
+    const wine = shadeById("wine-night")!;
+    expect(skinAwareOpacity(wine, 1, 0.9)).toBeLessThan(finishOpacity(wine.finish));
+    expect(luminance("#ffffff")).toBeCloseTo(1);
+    expect(luminance("#000000")).toBeCloseTo(0);
   });
 });

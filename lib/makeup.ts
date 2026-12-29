@@ -191,11 +191,11 @@ export function demoLandmarks(): Pt[] {
   // Lips: ellipse-ish ring around (0.5, 0.68)
   LIP_OUTER.forEach((idx, k) => {
     const a = (k / LIP_OUTER.length) * Math.PI * 2;
-    set(idx, 0.5 + Math.cos(a) * 0.095, 0.68 + Math.sin(a) * 0.026);
+    set(idx, 0.5 + Math.cos(a) * 0.095, 0.655 + Math.sin(a) * 0.026);
   });
   LIP_INNER.forEach((idx, k) => {
     const a = (k / LIP_INNER.length) * Math.PI * 2;
-    set(idx, 0.5 + Math.cos(a) * 0.07, 0.68 + Math.sin(a) * 0.007);
+    set(idx, 0.5 + Math.cos(a) * 0.07, 0.655 + Math.sin(a) * 0.007);
   });
   // Eyes
   LEFT_EYE.forEach((idx, k) => {
@@ -206,8 +206,69 @@ export function demoLandmarks(): Pt[] {
     const a = (k / RIGHT_EYE.length) * Math.PI * 2;
     set(idx, 0.62 + Math.cos(a) * 0.045, 0.42 + Math.sin(a) * 0.018);
   });
-  set(LEFT_CHEEK, 0.33, 0.58);
-  set(RIGHT_CHEEK, 0.67, 0.58);
+  set(LEFT_CHEEK, 0.345, 0.555);
+  set(RIGHT_CHEEK, 0.655, 0.555);
   set(NOSE_TIP, 0.5, 0.55);
+  // Face oval + brows + anchors (indices defined below; literal rings here)
+  const oval = [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
+  oval.forEach((idx, k) => {
+    const a = (k / oval.length) * Math.PI * 2 - Math.PI / 2;
+    set(idx, 0.5 + Math.cos(a) * 0.285, 0.465 + Math.sin(a) * 0.305);
+  });
+  [70,63,105,66,107].forEach((idx, k) => set(idx, 0.325 + k * 0.028, 0.375 - Math.sin((k / 4) * Math.PI) * 0.012));
+  [336,296,334,293,300].forEach((idx, k) => set(idx, 0.565 + k * 0.028, 0.375 - Math.sin((k / 4) * Math.PI) * 0.012));
+  set(168, 0.5, 0.44);
   return pts;
 }
+
+// ---- Cover-fit mapping (fixes landmark offset bug) ----
+export type CoverTransform = { scale: number; dx: number; dy: number; dw: number; dh: number };
+/** Exact object-fit:cover transform from source (video/photo) to canvas. */
+export function coverTransform(srcW: number, srcH: number, W: number, H: number): CoverTransform {
+  const scale = Math.max(W / srcW, H / srcH);
+  const dw = srcW * scale, dh = srcH * scale;
+  return { scale, dw, dh, dx: (W - dw) / 2, dy: (H - dh) / 2 };
+}
+/** Map a normalized landmark through cover-fit (+mirror for selfie) to canvas px. */
+export function mapLandmark(p: Pt, t: CoverTransform, W: number, mirror: boolean): Pt {
+  const x = t.dx + p.x * t.dw;
+  return { x: mirror ? W - x : x, y: t.dy + p.y * t.dh };
+}
+export function mapPoints(lm: Pt[], indices: number[], t: CoverTransform, W: number, mirror: boolean): Pt[] {
+  return indices.filter((i) => lm[i]).map((i) => mapLandmark(lm[i], t, W, mirror));
+}
+
+// ---- Temporal smoothing (EMA) — stops makeup jitter ----
+export function smoothLandmarks(prev: Pt[] | null, next: Pt[], alpha = 0.45): Pt[] {
+  if (!prev || prev.length !== next.length) return next.map((p) => ({ ...p }));
+  const a = Math.min(1, Math.max(0.05, alpha));
+  return next.map((p, i) => ({ x: prev[i].x + (p.x - prev[i].x) * a, y: prev[i].y + (p.y - prev[i].y) * a }));
+}
+
+// ---- Skin-tone-aware opacity ----
+/** Relative luminance 0..1 of a hex colour. */
+export function luminance(hex: string): number {
+  const { r, g, b } = hexToRgb(hex);
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+}
+/**
+ * Opacity adjusted so pale shades still show on deep skin and deep shades
+ * don't look painted-on on fair skin. skinLum = sampled skin luminance 0..1.
+ */
+export function skinAwareOpacity(shade: Shade, intensity: number, skinLum: number): number {
+  const base = finishOpacity(shade.finish) * intensity;
+  const shadeLum = luminance(shade.hex);
+  const contrast = Math.abs(skinLum - shadeLum);
+  const factor = contrast < 0.18 ? 1.25 : contrast > 0.55 ? 0.82 : 1;
+  return Math.min(0.92, Math.max(0, base * factor));
+}
+
+// Extra landmark groups for glow/contour/brows
+export const FACE_OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
+export const LEFT_BROW = [70, 63, 105, 66, 107];
+export const RIGHT_BROW = [336, 296, 334, 293, 300];
+export const FOREHEAD = 10;
+export const CHIN = 152;
+export const NOSE_BRIDGE = 168;
+export const LEFT_JAW = 172;
+export const RIGHT_JAW = 397;
