@@ -6,7 +6,7 @@ export default function HowItWorks() {
     },
     {
       title: "Finish-aware blending",
-      body: "Matte shades render opaque, satin adds a soft glow, gloss goes sheer with a shine highlight on the lower lip. Blush and eyeshadow use radial-gradient washes that fade at the edges like real powder, and the intensity slider scales everything from a whisper to full glam.",
+      body: "Matte shades render opaque, satin adds a soft glow, gloss goes sheer with a shine highlight on the lower lip. Makeup is painted on an offscreen layer, feathered with a blur, then composited in soft-light and multiply so skin texture shows through. Lipstick is a gradient — deep at the edge, lighter in the centre — with a gloss highlight. Opacity adapts to your sampled skin tone, landmarks are temporally smoothed to kill jitter, and cover-fit mapping is exact, so nothing floats or offsets.",
     },
     {
       title: "Shade matchmaker",
@@ -19,27 +19,27 @@ export default function HowItWorks() {
   ];
   return (
     <div className="pt-8">
-      <h1 className="font-serif text-5xl text-[#5b2432]">How <span className="italic text-[#c4567a]">GlamCam</span> works</h1>
-      <p className="mt-3 max-w-2xl text-[#7a4353]">
+      <h1 className="font-serif text-5xl text-[#171217]">How <span className="italic text-[#e91e63]">GlamCam</span> works</h1>
+      <p className="mt-3 max-w-2xl text-[#52525b]">
         The same MediaPipe family that powers hand tracking in PosePlay — this time a face mesh,
         chosen because it runs reliably on iPhone Safari where older TensorFlow.js models struggled.
       </p>
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         {steps.map((s, i) => (
-          <article key={s.title} className="gloss-card rounded-[24px] p-6">
+          <article key={s.title} className="bg-white ring-1 ring-neutral-200/80 shadow-[0_14px_36px_rgba(120,40,70,0.10)] rounded-[24px] p-6">
             <span className="font-serif text-4xl italic text-[#e0a3b5]">0{i + 1}</span>
-            <h2 className="mt-2 font-serif text-2xl text-[#5b2432]">{s.title}</h2>
-            <p className="mt-2 leading-relaxed text-[#7a4353]">{s.body}</p>
+            <h2 className="mt-2 font-serif text-2xl text-[#171217]">{s.title}</h2>
+            <p className="mt-2 leading-relaxed text-[#52525b]">{s.body}</p>
           </article>
         ))}
       </div>
-      <div className="gloss-card mt-6 rounded-[24px] p-6">
-        <h2 className="font-serif text-2xl text-[#5b2432]">Honest limitations</h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-[#7a4353]">
+      <div className="bg-white ring-1 ring-neutral-200/80 shadow-[0_14px_36px_rgba(120,40,70,0.10)] mt-6 rounded-[24px] p-6">
+        <h2 className="font-serif text-2xl text-[#171217]">Honest limitations</h2>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-[#52525b]">
           <li>Screen colour is not pigment — a shade here is a preview, not a promise. Lighting changes everything.</li>
-          <li>Very low light or extreme angles can drop tracking; the diagnostics line in the Studio tells you exactly what state things are in.</li>
+          <li>Very low light or extreme angles can drop tracking; the diagnostics line in the Try-On studio tells you exactly what state things are in.</li>
           <li>One face at a time — GlamCam is a solo vanity, not a group filter.</li>
-          <li>No foundation or contour yet: lips, cheeks and eyes only, done properly.</li>
+          <li>Foundation glow and contour are soft-light washes, not full-coverage base — deliberately, so skin still looks like skin.</li>
         </ul>
       </div>
     </div>
