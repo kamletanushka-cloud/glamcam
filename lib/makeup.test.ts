@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   SHADES, shadeById, shadesIn, hexToRgb, finishOpacity, finishShine, shadeRgba,
   blendHex, pointsFromLandmarks, centroid, faceScale, recommend, undertoneHint,
-  makeLook, parseLooks, addLook, removeLook, demoLandmarks, LIP_OUTER, LIP_INNER,
+  makeLook, parseLooks, addLook, removeLook, DEMO_MODELS, DEFAULT_MODEL_ID, demoModelById, LIP_OUTER, LIP_INNER,
 } from "./makeup";
 
 describe("shade library", () => {
@@ -50,14 +50,17 @@ describe("blending", () => {
 });
 
 describe("landmarks", () => {
-  const lm = demoLandmarks();
-  it("demo landmarks cover lip indices in frame", () => {
+  const lm = Array.from({ length: 478 }, () => ({ x: 0.5, y: 0.68 }));
+  LIP_OUTER.forEach((idx, k) => { const a = (k / LIP_OUTER.length) * Math.PI * 2; lm[idx] = { x: 0.5 + Math.cos(a) * 0.095, y: 0.68 + Math.sin(a) * 0.026 }; });
+  lm[50] = { x: 0.345, y: 0.555 }; lm[280] = { x: 0.655, y: 0.555 };
+  LIP_INNER.forEach((idx, k) => { const a = (k / LIP_INNER.length) * Math.PI * 2; lm[idx] = { x: 0.5 + Math.cos(a) * 0.07, y: 0.68 + Math.sin(a) * 0.007 }; });
+  it("lip landmarks cover lip indices in frame", () => {
     const pts = pointsFromLandmarks(lm, LIP_OUTER, 400, 500, false);
     expect(pts).toHaveLength(LIP_OUTER.length);
     for (const p of pts) {
       expect(p.x).toBeGreaterThan(100);
       expect(p.x).toBeLessThan(300);
-      expect(p.y).toBeGreaterThan(280);
+      expect(p.y).toBeGreaterThan(300);
       expect(p.y).toBeLessThan(400);
     }
   });
@@ -69,7 +72,7 @@ describe("landmarks", () => {
   it("centroid of lips is mouth centre", () => {
     const c = centroid(pointsFromLandmarks(lm, LIP_INNER, 400, 500, false));
     expect(c.x).toBeCloseTo(200, 0);
-    expect(c.y).toBeCloseTo(327.5, 0);
+    expect(c.y).toBeCloseTo(340, 0);
   });
   it("faceScale from cheeks", () => {
     expect(faceScale(lm, 400)).toBeCloseTo(0.31 * 400);
@@ -155,5 +158,16 @@ describe("temporal smoothing + skin-aware opacity", () => {
     expect(skinAwareOpacity(wine, 1, 0.9)).toBeLessThan(finishOpacity(wine.finish));
     expect(luminance("#ffffff")).toBeCloseTo(1);
     expect(luminance("#000000")).toBeCloseTo(0);
+  });
+});
+
+describe("demo models", () => {
+  it("six real models spanning skin tones, default tan", () => {
+    expect(DEMO_MODELS).toHaveLength(6);
+    expect(DEMO_MODELS.map((m) => m.label)).toEqual(["Fair", "Light", "Medium", "Tan", "Deep", "Rich deep"]);
+    expect(DEFAULT_MODEL_ID).toBe("tan");
+    expect(demoModelById("deep").src).toBe("/models/model-deep.jpg");
+    expect(demoModelById("nope").id).toBe("tan");
+    for (const m of DEMO_MODELS) expect(m.src.startsWith("/models/model-")).toBe(true);
   });
 });

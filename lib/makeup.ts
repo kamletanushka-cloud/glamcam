@@ -183,42 +183,19 @@ export function removeLook(looks: Look[], id: string): Look[] {
   return looks.filter((l) => l.id !== id);
 }
 
-// ---- Demo face (illustrated fallback, normalized key points) ----
-/** Synthetic landmarks for demo mode: a centred illustrated face. */
-export function demoLandmarks(): Pt[] {
-  const pts: Pt[] = Array.from({ length: 478 }, () => ({ x: 0.5, y: 0.5 }));
-  const set = (i: number, x: number, y: number) => { pts[i] = { x, y }; };
-  // Lips: ellipse-ish ring around (0.5, 0.68)
-  LIP_OUTER.forEach((idx, k) => {
-    const a = (k / LIP_OUTER.length) * Math.PI * 2;
-    set(idx, 0.5 + Math.cos(a) * 0.095, 0.655 + Math.sin(a) * 0.026);
-  });
-  LIP_INNER.forEach((idx, k) => {
-    const a = (k / LIP_INNER.length) * Math.PI * 2;
-    set(idx, 0.5 + Math.cos(a) * 0.07, 0.655 + Math.sin(a) * 0.007);
-  });
-  // Eyes
-  LEFT_EYE.forEach((idx, k) => {
-    const a = (k / LEFT_EYE.length) * Math.PI * 2;
-    set(idx, 0.38 + Math.cos(a) * 0.045, 0.42 + Math.sin(a) * 0.018);
-  });
-  RIGHT_EYE.forEach((idx, k) => {
-    const a = (k / RIGHT_EYE.length) * Math.PI * 2;
-    set(idx, 0.62 + Math.cos(a) * 0.045, 0.42 + Math.sin(a) * 0.018);
-  });
-  set(LEFT_CHEEK, 0.345, 0.555);
-  set(RIGHT_CHEEK, 0.655, 0.555);
-  set(NOSE_TIP, 0.5, 0.55);
-  // Face oval + brows + anchors (indices defined below; literal rings here)
-  const oval = [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
-  oval.forEach((idx, k) => {
-    const a = (k / oval.length) * Math.PI * 2 - Math.PI / 2;
-    set(idx, 0.5 + Math.cos(a) * 0.285, 0.465 + Math.sin(a) * 0.305);
-  });
-  [70,63,105,66,107].forEach((idx, k) => set(idx, 0.325 + k * 0.028, 0.375 - Math.sin((k / 4) * Math.PI) * 0.012));
-  [336,296,334,293,300].forEach((idx, k) => set(idx, 0.565 + k * 0.028, 0.375 - Math.sin((k / 4) * Math.PI) * 0.012));
-  set(168, 0.5, 0.44);
-  return pts;
+// ---- Demo models: real portraits across skin tones (free-license stock) ----
+export type DemoModel = { id: string; label: string; src: string; source: string };
+export const DEMO_MODELS: DemoModel[] = [
+  { id: "fair", label: "Fair", src: "/models/model-fair.jpg", source: "Pexels photo 3763152" },
+  { id: "light", label: "Light", src: "/models/model-light.jpg", source: "Pexels photo 415829" },
+  { id: "medium", label: "Medium", src: "/models/model-medium.jpg", source: "Unsplash photo-1531746020798-e6953c6e8e04" },
+  { id: "tan", label: "Tan", src: "/models/model-tan.jpg", source: "Unsplash photo-1488426862026-3ee34a7d66df" },
+  { id: "deep", label: "Deep", src: "/models/model-deep.jpg", source: "Pexels photo 2661255" },
+  { id: "rich", label: "Rich deep", src: "/models/model-rich.jpg", source: "Unsplash photo-1531123897727-8f129e1688ce" },
+];
+export const DEFAULT_MODEL_ID = "tan";
+export function demoModelById(id: string): DemoModel {
+  return DEMO_MODELS.find((m) => m.id === id) ?? DEMO_MODELS[3];
 }
 
 // ---- Cover-fit mapping (fixes landmark offset bug) ----
