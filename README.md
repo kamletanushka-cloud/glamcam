@@ -28,7 +28,7 @@ entirely on-device. No uploads, no account, your face never leaves your phone.
 - **Shade matchmaker** — rule-based recommendations by undertone + skin depth,
   with the tags printed on every shade card (no black box)
 - **Photo mode** — try shades on an uploaded selfie, detected on-device in IMAGE mode
-- **Demo face** — illustrated fallback so every feature works with no camera at all
+- **Model try-on** — 6 real models from fair to rich deep skin (Unsplash & Pexels photos in `public/models/`), MediaPipe detects each face so shades render live with no camera
 - **Snapshot download** — canvas composite saved as PNG
 - **Saved looks** — named shade combinations in localStorage, visible list, wear/delete
 - **Visible diagnostics** — camera / model / face-found / fps line, errors surfaced
