@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   SHADES, shadeById, shadesIn, finishShine, blendHex, hexToRgb, skinAwareOpacity,
-  coverTransform, mapPoints, mapLandmark, smoothLandmarks, demoLandmarks, makeLook, addLook,
+  coverTransform, mapPoints, mapLandmark, smoothLandmarks, makeLook, addLook,
+  DEMO_MODELS, DEFAULT_MODEL_ID, demoModelById,
   LIP_OUTER, LIP_INNER, LEFT_EYE, RIGHT_EYE, LEFT_CHEEK, RIGHT_CHEEK,
   FACE_OVAL, LEFT_BROW, RIGHT_BROW, FOREHEAD, CHIN, NOSE_BRIDGE, NOSE_TIP, LEFT_JAW, RIGHT_JAW,
   type Category, type Pt, type Shade,
@@ -216,100 +217,6 @@ function drawMakeup(
   ctx.restore();
 }
 
-function drawDemoFace(ctx: CanvasRenderingContext2D, W: number, H: number) {
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, "#f7e8e2");
-  bg.addColorStop(0.55, "#f3d9d7");
-  bg.addColorStop(1, "#e9c8cf");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-  const cx = W / 2;
-  // Shoulders / top
-  ctx.fillStyle = "#1c1c22";
-  ctx.beginPath();
-  ctx.ellipse(cx, H * 1.04, W * 0.46, H * 0.30, 0, Math.PI, Math.PI * 2);
-  ctx.fill();
-  // Neck
-  ctx.fillStyle = "#e3a37e";
-  ctx.fillRect(cx - W * 0.07, H * 0.72, W * 0.14, H * 0.16);
-  // Hair back
-  const hair = ctx.createLinearGradient(0, H * 0.05, 0, H * 0.95);
-  hair.addColorStop(0, "#3d2320");
-  hair.addColorStop(1, "#241314");
-  ctx.fillStyle = hair;
-  ctx.beginPath();
-  ctx.ellipse(cx, H * 0.46, W * 0.375, H * 0.43, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // Face with soft shading
-  const skin = ctx.createRadialGradient(cx - W * 0.06, H * 0.38, 20, cx, H * 0.48, W * 0.34);
-  skin.addColorStop(0, "#f8d7b8");
-  skin.addColorStop(0.7, "#f0bd93");
-  skin.addColorStop(1, "#e2a276");
-  ctx.fillStyle = skin;
-  ctx.beginPath();
-  ctx.ellipse(cx, H * 0.465, W * 0.285, H * 0.305, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // Hair front sweep
-  ctx.fillStyle = hair;
-  ctx.beginPath();
-  ctx.ellipse(cx, H * 0.155, W * 0.315, H * 0.10, 0, Math.PI * 0.95, Math.PI * 2.05);
-  ctx.fill();
-  // Brows
-  ctx.strokeStyle = "#3d2320";
-  ctx.lineWidth = Math.max(3, W * 0.009);
-  ctx.lineCap = "round";
-  for (const ex of [0.38, 0.62]) {
-    ctx.beginPath();
-    ctx.arc(W * ex, H * 0.40, W * 0.052, Math.PI * 1.18, Math.PI * 1.82);
-    ctx.stroke();
-  }
-  // Eyes with lashes + iris
-  for (const ex of [0.38, 0.62]) {
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.ellipse(W * ex, H * 0.42, W * 0.046, H * 0.019, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#5a3423";
-    ctx.beginPath();
-    ctx.arc(W * ex, H * 0.42, W * 0.018, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#16090c";
-    ctx.beginPath();
-    ctx.arc(W * ex, H * 0.42, W * 0.009, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,0.9)";
-    ctx.beginPath();
-    ctx.arc(W * ex + W * 0.006, H * 0.414, W * 0.004, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#2a1618";
-    ctx.lineWidth = Math.max(2, W * 0.005);
-    ctx.beginPath();
-    ctx.ellipse(W * ex, H * 0.42, W * 0.046, H * 0.019, 0, Math.PI * 1.05, Math.PI * 1.95);
-    ctx.stroke();
-  }
-  // Nose soft shadow + highlight
-  ctx.strokeStyle = "rgba(170,105,75,0.65)";
-  ctx.lineWidth = Math.max(2, W * 0.005);
-  ctx.beginPath();
-  ctx.moveTo(cx + W * 0.008, H * 0.46);
-  ctx.quadraticCurveTo(cx + W * 0.02, H * 0.535, cx - W * 0.012, H * 0.562);
-  ctx.stroke();
-  // Natural lips base (makeup paints over)
-  const lipG = ctx.createRadialGradient(cx, H * 0.655, 4, cx, H * 0.655, W * 0.10);
-  lipG.addColorStop(0, "#d69a90");
-  lipG.addColorStop(1, "#bd7c72");
-  ctx.fillStyle = lipG;
-  ctx.beginPath();
-  ctx.ellipse(cx, H * 0.655, W * 0.092, H * 0.030, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "rgba(120,60,55,0.55)";
-  ctx.lineWidth = Math.max(1.5, W * 0.003);
-  ctx.beginPath();
-  ctx.moveTo(cx - W * 0.07, H * 0.655);
-  ctx.quadraticCurveTo(cx, H * 0.661, cx + W * 0.07, H * 0.655);
-  ctx.stroke();
-}
-
 export default function Studio() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -317,6 +224,9 @@ export default function Studio() {
   const streamRef = useRef<MediaStream | null>(null);
   const landmarkerRef = useRef<{ detectForVideo: (v: HTMLVideoElement, t: number) => { faceLandmarks: Pt[][] }; detect: (img: HTMLImageElement) => { faceLandmarks: Pt[][] } } | null>(null);
   const photoRef = useRef<HTMLImageElement | null>(null);
+  const modelImgRef = useRef<HTMLImageElement | null>(null);
+  const modelLmRef = useRef<Pt[] | null>(null);
+  const modelIdRef = useRef(DEFAULT_MODEL_ID);
   const photoLmRef = useRef<Pt[] | null>(null);
   const smoothRef = useRef<Pt[] | null>(null);
   const skinLumRef = useRef(0.62);
@@ -329,8 +239,10 @@ export default function Studio() {
   const [mode, setMode] = useState<Mode>("demo");
   const [sel, setSel] = useState<Selection>(DEFAULT_SELECTION);
   const [tab, setTab] = useState<Category>("lipstick");
-  const [message, setMessage] = useState("Demo face is on — pick shades, then start the camera for the real try-on.");
-  const [diag, setDiag] = useState("demo face · face: illustrated ✓");
+  const [message, setMessage] = useState("Pick a model in your skin tone, try shades on her, then start the camera for your own face.");
+  const [modelId, setModelId] = useState(DEFAULT_MODEL_ID);
+  const [modelBusy, setModelBusy] = useState(true);
+  const [diag, setDiag] = useState("model: loading real portrait…");
   const [lookName, setLookName] = useState("");
   const [savedMsg, setSavedMsg] = useState("");
   const [compare, setCompare] = useState(100); // % makeup shown
@@ -415,7 +327,7 @@ export default function Studio() {
       setMode("demo");
       const msg = e instanceof Error ? e.message : String(e);
       setDiag("camera/model error: " + msg);
-      setMessage("Camera or model unavailable: " + msg + " — demo face and photo upload still work.");
+      setMessage("Camera or model unavailable: " + msg + " — models and photo upload still work.");
     }
   }
 
@@ -434,7 +346,7 @@ export default function Studio() {
       setMode("photo");
       setMessage(photoLmRef.current
         ? "Face found — shades apply live. Nothing was uploaded; detection is on-device."
-        : "No face detected in that photo. Try a clearer front-facing selfie, or use the demo face.");
+        : "No face detected in that photo. Try a clearer front-facing selfie, or pick a model below.");
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       setDiag("photo error: " + msg);
@@ -442,11 +354,58 @@ export default function Studio() {
     }
   }
 
+  const loadModel = useCallback(async (id: string) => {
+    const model = demoModelById(id);
+    modelIdRef.current = model.id;
+    setModelId(model.id);
+    setModelBusy(true);
+    setDiag("model: " + model.label + " · loading portrait + face model…");
+    try {
+      const img = new Image();
+      img.src = model.src;
+      await img.decode();
+      if (modelIdRef.current !== model.id) return; // switched meanwhile
+      modelImgRef.current = img;
+      modelLmRef.current = null;
+      const { lm, delegate } = await loadLandmarker("IMAGE");
+      if (modelIdRef.current !== model.id) return;
+      const result = lm.detect(img);
+      modelLmRef.current = result.faceLandmarks?.[0] ?? null;
+      // sample skin luminance at cheek for skin-aware opacity on this model
+      if (modelLmRef.current) {
+        try {
+          const c = document.createElement("canvas");
+          c.width = img.naturalWidth; c.height = img.naturalHeight;
+          const cx = c.getContext("2d", { willReadFrequently: true })!;
+          cx.drawImage(img, 0, 0);
+          const cheek = modelLmRef.current[LEFT_CHEEK];
+          const px = cx.getImageData(Math.min(c.width - 1, Math.max(0, (cheek.x * c.width) | 0)), Math.min(c.height - 1, Math.max(0, (cheek.y * c.height) | 0)), 1, 1).data;
+          skinLumRef.current = (0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2]) / 255;
+        } catch { /* keep previous */ }
+      }
+      setDiag("model: " + model.label + " skin · " + delegate + " · face: " + (modelLmRef.current ? "found ✓ makeup live" : "not found"));
+      setMessage(modelLmRef.current
+        ? model.label + " model on — every shade re-renders on her real face. Switch skin tones below, or start the camera for yours."
+        : "Face detection missed on this model — try another skin tone or the camera.");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "face model could not load (network)";
+      setDiag("model error: " + msg);
+      setMessage("Model failed to load: " + msg);
+    } finally {
+      if (modelIdRef.current === model.id) setModelBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    // load default real model on mount (client-only image + MediaPipe)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- async model load on mount
+    void loadModel(DEFAULT_MODEL_ID);
+  }, [loadModel]);
+
   function startDemo() {
     stopCamera();
     setMode("demo");
-    setDiag("demo face · face: illustrated ✓");
-    setMessage("Demo face — every shade, slider and snapshot works. Camera gives the real try-on.");
+    void loadModel(modelIdRef.current);
   }
 
   // Render loop — canvas sized to container × DPR (capped 2), exact cover-fit mapping
@@ -520,11 +479,21 @@ export default function Studio() {
         fctx.drawImage(img, transform.dx, transform.dy, transform.dw, transform.dh);
         lm = photoLmRef.current;
         mirror = false;
-      } else {
-        drawDemoFace(fctx, W, H);
-        transform = coverTransform(W, H, W, H);
-        lm = demoLandmarks();
+      } else if (modelImgRef.current) {
+        const img = modelImgRef.current;
+        transform = coverTransform(img.naturalWidth, img.naturalHeight, W, H);
+        fctx.drawImage(img, transform.dx, transform.dy, transform.dw, transform.dh);
+        lm = modelLmRef.current;
         mirror = false;
+      } else {
+        const bg = fctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, "#f7e8e2"); bg.addColorStop(1, "#e9c8cf");
+        fctx.fillStyle = bg; fctx.fillRect(0, 0, W, H);
+        fctx.fillStyle = "#7a4a58";
+        fctx.font = "600 " + Math.round(W * 0.035) + "px sans-serif";
+        fctx.textAlign = "center";
+        fctx.fillText("Loading model…", W / 2, H / 2);
+        lm = null;
       }
 
       ctx.drawImage(frame, 0, 0);
@@ -585,13 +554,13 @@ export default function Studio() {
   const active = shadeById(sel[tab]);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <section>
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <section className="min-w-0">
         <div ref={wrapRef} className="relative overflow-hidden rounded-[28px] bg-[#f3d9d7] shadow-[0_24px_60px_rgba(120,40,70,0.22)] ring-1 ring-black/10">
-          <canvas ref={canvasRef} className="block aspect-[1/1.22] w-full" />
+          <canvas ref={canvasRef} className="block aspect-[1/1.22] w-full max-w-full" />
           <video ref={videoRef} playsInline muted className="hidden" />
           <span className="absolute left-4 top-4 rounded-full bg-black px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-white">
-            {mode === "camera" ? "● Live try-on" : mode === "photo" ? "Photo try-on" : "Demo face"}
+            {mode === "camera" ? "● Live try-on" : mode === "photo" ? "Photo try-on" : "Model try-on"}
           </span>
           {active && (
             <span className="absolute bottom-4 left-4 flex items-center gap-2 rounded-full bg-white/92 py-1 pl-1 pr-3 text-sm font-semibold text-neutral-900 shadow">
@@ -613,12 +582,32 @@ export default function Studio() {
             Upload selfie
             <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && onPhoto(e.target.files[0])} />
           </label>
-          <button onClick={startDemo} className="btn-glam bg-pink-100 text-pink-950">Demo face</button>
+          <button onClick={startDemo} className="btn-glam bg-pink-100 text-pink-950">Models</button>
           <button onClick={snapshot} className="btn-glam bg-[#e91e63] text-white">⬇ Snapshot</button>
+        </div>
+
+        <div className="mt-5">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-neutral-500">
+            Try on a model — every skin tone {modelBusy && mode === "demo" ? "· loading…" : ""}
+          </p>
+          <div className="mt-2 flex gap-3 overflow-x-auto pb-1" role="radiogroup" aria-label="Model skin tone">
+            {DEMO_MODELS.map((m) => (
+              <button key={m.id} role="radio" aria-checked={modelId === m.id}
+                onClick={() => { stopCamera(); setMode("demo"); void loadModel(m.id); }}
+                className="shrink-0 text-center">
+                {/* eslint-disable-next-line @next/next/no-img-element -- local model thumbs */}
+                <img src={m.src} alt={m.label + " skin model"} width={64} height={64}
+                  className={"h-16 w-16 rounded-full object-cover object-top transition active:scale-95 " +
+                    (modelId === m.id && mode === "demo" ? "ring-[3px] ring-[#e91e63] ring-offset-2" : "ring-1 ring-black/15")} />
+                <span className={"mt-1 block text-[11px] font-bold " + (modelId === m.id && mode === "demo" ? "text-[#c2185b]" : "text-neutral-500")}>{m.label}</span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-neutral-400">Real models, fair to rich deep — shades adapt to each skin tone. Photos: Unsplash &amp; Pexels.</p>
         </div>
       </section>
 
-      <section className="rounded-[28px] bg-white p-5 shadow-[0_18px_45px_rgba(120,40,70,0.12)] ring-1 ring-neutral-200/70 sm:p-7">
+      <section className="min-w-0 rounded-[28px] bg-white p-5 shadow-[0_18px_45px_rgba(120,40,70,0.12)] ring-1 ring-neutral-200/70 sm:p-7">
         <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-[#e91e63]">Virtual try-on studio</p>
         <h1 className="mt-1 font-serif text-4xl leading-[1.05] text-neutral-950 sm:text-5xl">
           Your face, <span className="italic text-[#e91e63]">but make it glam.</span>
